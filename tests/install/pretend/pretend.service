@@ -1,0 +1,4 @@
+[Service]
+ExecStart=/usr/local/sbin/pretend.py serve
+[Install]
+WantedBy=multi-user.target

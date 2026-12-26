@@ -1,0 +1,58 @@
+# Meadow from the ready made image: save this as compose.yaml in an empty folder, then run
+#   docker compose up -d
+#   docker compose logs helper      the password is in there, only the first time
+# and open http://<your server>:8090/
+#
+# To update it: docker compose pull && docker compose up -d
+# To go back: write the version you had in place of "latest" in both lines, then docker compose up -d
+#
+# The helper has the Docker socket. Whoever controls that socket controls this machine, so the helper has no network
+# at all, and the web part, the one people can reach, has no socket and no rights.
+name: meadow
+
+services:
+  web:
+    image: ghcr.io/yoocon/meadow-public-release:latest
+    labels: { io.meadow.part: web }
+    environment:
+      # Alerts on your phone. "on" needs https in front of the hub, see the readme
+      MEADOW_ALERTS: "off"
+    # Another port? Change the first number
+    ports: ["0.0.0.0:8090:8090"]
+    volumes: ["settings:/var/lib/meadow", "between:/run/meadow:ro"]
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 256m
+    pids_limit: 200
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8090/health', timeout=5)"]
+      interval: 60s
+      start_period: 30s
+      start_interval: 1s
+
+  helper:
+    image: ghcr.io/yoocon/meadow-public-release:latest
+    command: ["/opt/meadow/server/helper.py"]
+    environment:
+      MEADOW_SOURCE: docker
+      MEADOW_SOCKET_MODE: "666"
+      # What the page may do. Empty is nothing. Any of: restart update logs notes errors
+      MEADOW_ALLOW: ""
+    volumes: ["/var/run/docker.sock:/var/run/docker.sock", "secrets:/var/lib/meadow-helper", "between:/run/meadow"]
+    labels: { io.meadow.part: helper }
+    user: "0"
+    network_mode: none
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 256m
+    pids_limit: 200
+    stop_grace_period: 10m # an update that is running ends first
+
+volumes:
+  settings:
+  secrets:
+  between:

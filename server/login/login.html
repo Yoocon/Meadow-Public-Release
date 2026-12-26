@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Meadow</title>
+<meta name="theme-color" content="#5a3d28">
+<meta name="apple-mobile-web-app-title" content="Meadow">
+<link rel="manifest" href="/meadow.webmanifest">
+<link rel="apple-touch-icon" href="/icon.png">
+<link rel="icon" href="/icon.png" />
+<link rel="stylesheet" href="/fonts.css">
+<link rel="stylesheet" href="/login.css">
+</head>
+<body>
+<form id="login">
+  <img src="/icon.png" alt="" width="72" height="72">
+  <h1>Meadow</h1>
+  <label for="password">Password</label>
+  <input id="password" name="password" type="password" autocomplete="current-password" required autofocus>
+  <button>Sign in</button>
+  <p id="note" role="status"></p>
+  <p id="plain" hidden>This connection is not encrypted. Others on this network could read the password. The readme shows how to turn on https.</p>
+</form>
+<script src="/login.js" type="module"></script>
+</body>
+</html>

@@ -1,0 +1,66 @@
+# Builds the ready made image for a release and puts it on GitHub's registry, for ordinary servers (amd64) and for the Raspberry Pi and the like (arm64).
+# Each is built and started once on a machine of its own kind. Only with a release, never on a push.
+name: Image
+on:
+  release:
+    types: [published]
+permissions:
+  contents: read
+
+env:
+  IMAGE: ghcr.io/yoocon/meadow-public-release # a registry takes small letters only
+
+jobs:
+  build:
+    strategy:
+      matrix:
+        include:
+          - { arch: amd64, runner: ubuntu-24.04 }
+          - { arch: arm64, runner: ubuntu-24.04-arm }
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
+    env:
+      ARCH: ${{ matrix.arch }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - name: Build
+        run: |
+          version=$(cat VERSION)
+          docker build --target hub --build-arg MEADOW_ALERTS=on --tag "$IMAGE:$version-$ARCH" \
+            --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" \
+            --label "org.opencontainers.image.version=$version" --label org.opencontainers.image.licenses=MIT .
+      - name: Start it once
+        run: |
+          sed "s|image: .*|image: $IMAGE:$(cat VERSION)-$ARCH|" compose.ready.yaml > /tmp/compose.yaml
+          docker compose -f /tmp/compose.yaml up --detach --wait --wait-timeout 90
+          curl --fail --silent --show-error http://127.0.0.1:8090/health
+          docker compose -f /tmp/compose.yaml logs helper | grep "password for the hub is"
+          docker compose -f /tmp/compose.yaml down --volumes
+      - name: Put it on the registry
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          echo "$TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          docker push "$IMAGE:$(cat VERSION)-$ARCH"
+
+  together:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - name: One name for both
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          echo "$TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          version=$(cat VERSION)
+          docker buildx imagetools create --tag "$IMAGE:$version" --tag "$IMAGE:latest" "$IMAGE:$version-amd64" "$IMAGE:$version-arm64"

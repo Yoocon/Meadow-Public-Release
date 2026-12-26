@@ -1,0 +1,14 @@
+# Where the helper asks for an update of a container. Only there while "meadow allow update" is on.
+[Unit]
+Description=Meadow, updates a container
+
+[Socket]
+ListenStream=/run/meadow-update.sock
+SocketUser=meadow-helper
+SocketMode=0600
+Accept=yes
+MaxConnections=4
+RemoveOnStop=yes
+
+[Install]
+WantedBy=sockets.target

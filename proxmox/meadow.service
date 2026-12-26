@@ -1,0 +1,37 @@
+# The web part of the hub: the one that people can reach. It holds no key and can only ask the helper.
+[Unit]
+Description=Meadow, the hub for this server
+After=network-online.target meadow-helper.service
+Wants=network-online.target
+
+[Service]
+EnvironmentFile=/etc/meadow/meadow.env
+Environment=MEADOW_LISTEN=0.0.0.0:@PORT@ MEADOW_SOCKET=/run/meadow/helper.sock PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
+ExecStart=/usr/bin/python3 /opt/meadow/current/server/web.py
+User=meadow-web
+Group=meadow
+StateDirectory=meadow
+StateDirectoryMode=0700
+RestrictAddressFamilies=AF_UNIX AF_INET
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+RestrictNamespaces=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+CapabilityBoundingSet=
+SystemCallArchitectures=native
+MemoryMax=300M
+TasksMax=300
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

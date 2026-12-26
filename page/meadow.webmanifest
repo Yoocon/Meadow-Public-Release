@@ -1,0 +1,9 @@
+{
+  "name": "Meadow",
+  "short_name": "Meadow",
+  "start_url": "app.html",
+  "display": "standalone",
+  "background_color": "#16314a",
+  "theme_color": "#5a3d28",
+  "icons": [{ "src": "icon.png", "sizes": "180x180", "type": "image/png" }]
+}

@@ -1,0 +1,40 @@
+# The helper of the hub: it holds the password and the key to Proxmox. It has no address on the network and no rights of its own.
+[Unit]
+Description=Meadow, the helper
+After=network-online.target pveproxy.service
+Wants=network-online.target
+
+[Service]
+Environment=MEADOW_SOURCE=proxmox MEADOW_SOCKET=/run/meadow/helper.sock PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
+ExecStart=/usr/bin/python3 /opt/meadow/current/server/helper.py
+User=meadow-helper
+Group=meadow
+StateDirectory=meadow-helper
+StateDirectoryMode=0700
+RuntimeDirectory=meadow
+RuntimeDirectoryMode=0750
+RestrictAddressFamilies=AF_UNIX AF_INET
+IPAddressDeny=any
+IPAddressAllow=localhost
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+RestrictNamespaces=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+CapabilityBoundingSet=
+SystemCallArchitectures=native
+MemoryMax=200M
+TimeoutStopSec=6min
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

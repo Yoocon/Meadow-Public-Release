@@ -1,0 +1,20 @@
+# One question from the helper. It runs as root, so it does one thing.
+[Unit]
+Description=Meadow, runs a regular job again
+CollectMode=inactive-or-failed
+
+[Service]
+ExecStart=/opt/meadow/current/proxmox/again.sh
+StandardInput=socket
+StandardOutput=socket
+StandardError=journal
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+PrivateNetwork=yes
+RestrictAddressFamilies=AF_UNIX
+CapabilityBoundingSet=
+SystemCallArchitectures=native
+TimeoutStartSec=30

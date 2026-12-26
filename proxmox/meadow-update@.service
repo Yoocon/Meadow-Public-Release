@@ -1,0 +1,15 @@
+# One question from the helper. It runs as root, because only root may back up a container and go into it.
+[Unit]
+Description=Meadow, updates a container
+CollectMode=inactive-or-failed
+
+[Service]
+ExecStart=/usr/bin/python3 -I -B /opt/meadow/current/proxmox/update.py
+Environment=HOME=/root
+StandardInput=socket
+StandardOutput=socket
+StandardError=journal
+SyslogIdentifier=meadow-update
+KillMode=mixed
+TimeoutStopSec=30min
+OOMPolicy=continue

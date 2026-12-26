@@ -1,0 +1,10 @@
+{
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/page/*.test.mjs tests/ranch/*.test.mjs",
+    "bake": "node tools/bake.mjs",
+    "format": "prettier --write page tests tools demo terminal"
+  },
+  "devDependencies": { "prettier": "3.10.3" }
+}

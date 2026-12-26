@@ -1,0 +1,49 @@
+# Runs the tests on every push and pull request. It can only read.
+name: Tests
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  page:
+    name: Page and ranch
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - run: npm test # Node 22 or newer, which the runner has
+
+  server:
+    name: Server
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - run: python3 -m unittest discover -t . tests/server
+
+  docker:
+    name: Installed on Docker
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - run: sudo MEADOW_PASSWORD=only-for-this-test ./install.sh --docker
+      - run: sudo python3 tests/install/test_docker.py 8090 only-for-this-test
+      - run: sudo meadow remove --yes
+
+  proxmox:
+    name: Installed on a pretend Proxmox
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - run: sudo python3 tests/install/test_proxmox.py . only-for-this-test

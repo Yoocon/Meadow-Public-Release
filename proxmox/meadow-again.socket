@@ -1,0 +1,14 @@
+# Where the helper asks for a regular job to run again. Only there once "meadow again add" named one.
+[Unit]
+Description=Meadow, runs a regular job again
+
+[Socket]
+ListenStream=/run/meadow-again.sock
+SocketUser=meadow-helper
+SocketMode=0600
+Accept=yes
+MaxConnections=4
+RemoveOnStop=yes
+
+[Install]
+WantedBy=sockets.target

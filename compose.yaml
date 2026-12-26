@@ -1,0 +1,71 @@
+# The hub on Docker. "docker compose up -d" is enough; install.sh does the same and also asks for a password.
+#
+# The helper has the Docker socket. Whoever controls that socket controls this machine, so the helper has no network
+# at all, and the web part, the one people can reach, has no socket and no rights.
+name: meadow
+
+x-careful: &careful
+  restart: unless-stopped
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  logging: { driver: json-file, options: { max-size: 1m, max-file: "2" } }
+
+x-hub: &hub
+  context: .
+  target: hub
+  args: { MEADOW_ALERTS: "${MEADOW_ALERTS:-off}" }
+
+services:
+  web:
+    <<: *careful
+    image: meadow:${MEADOW_VERSION:-local}
+    build: *hub
+    labels: { io.meadow.part: web }
+    environment:
+      MEADOW_VERSION: ${MEADOW_VERSION:-local}
+      MEADOW_ALERTS: ${MEADOW_ALERTS:-off}
+    # 0.0.0.0 and not every address: over IPv6 Docker would hide who is asking, and the hub turns strangers away by their address
+    ports: ["${MEADOW_ADDRESS:-0.0.0.0}:${MEADOW_PORT:-8090}:8090"]
+    volumes: ["settings:/var/lib/meadow", "between:/run/meadow:ro", "terminal:/run/meadow-terminal:ro"]
+    mem_limit: 256m
+    pids_limit: 200
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8090/health', timeout=5)"]
+      interval: 60s
+      start_period: 30s
+      start_interval: 1s
+
+  helper:
+    <<: *careful
+    image: meadow:${MEADOW_VERSION:-local}
+    build: *hub
+    labels: { io.meadow.part: helper }
+    command: ["/opt/meadow/server/helper.py"]
+    user: "0"
+    network_mode: none
+    environment: { MEADOW_SOURCE: docker, MEADOW_SOCKET_MODE: "666" }
+    volumes: ["/var/run/docker.sock:/var/run/docker.sock", "secrets:/var/lib/meadow-helper", "between:/run/meadow"]
+    mem_limit: 256m
+    pids_limit: 200
+    stop_grace_period: 10m      # an update that is running ends first
+
+  terminal:
+    <<: *careful
+    profiles: [terminal]        # off until "meadow terminal on --user <name>"
+    image: meadow-terminal:${MEADOW_VERSION:-local}
+    build: { context: ., target: terminal }
+    labels: { io.meadow.part: terminal }
+    init: true
+    environment: { TERMINAL_USER: "${TERMINAL_USER:-}", TERMINAL_HOST: host.docker.internal, TERMINAL_PORT: "${TERMINAL_PORT:-22}", TERMINAL_KEY: "${TERMINAL_KEY:-}" }
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    volumes: ["terminal:/run/meadow-terminal"]
+    tmpfs: ["/tmp:mode=1777"]
+    mem_limit: 128m
+    pids_limit: 100
+
+volumes:
+  settings:
+  secrets:
+  between:
+  terminal:
