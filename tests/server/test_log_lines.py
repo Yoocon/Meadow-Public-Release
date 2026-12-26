@@ -5,6 +5,12 @@ import unittest
 
 import log_lines
 
+# Made up, and put together here, so that nobody who searches this code for lost keys takes them for real ones
+TAILSCALE = "-".join(("tskey", "auth", "k123456CNTRL", "abcdefgh"))
+GITHUB = "_".join(("ghp", "abcdefghijklmnop1234"))
+SIGNED = ".".join(("eyJhbGciOiJIUzI1NiJ9", "eyJzdWIiOiIxIn0", "c2lnbmF0dXJl"))
+BASIC = "QWxhZGRpbjpvcGVu" + "IHNlc2FtZQ=="
+
 
 class Secrets(unittest.TestCase):
     def test_a_very_long_line_does_not_hold_everything_up(self):
@@ -19,13 +25,13 @@ class Secrets(unittest.TestCase):
         secrets = [
             "hunter2",
             "Zx9kQ2mP7vL4",
-            "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.c2lnbmF0dXJl",
-            "tskey-auth-k123456CNTRL-abcdefgh",
+            SIGNED,
+            TAILSCALE,
             "me@home.example",
             "192.168.1.20",
             "4f1c9a7be02d4c55aa10",
-            "ghp_abcdefghijklmnop1234",
-            "QWxhZGRpbjpvcGVuIHNlc2FtZQ==",
+            GITHUB,
+            BASIC,
         ]
         lines = [
             "login failed, password: hunter2",
@@ -36,17 +42,17 @@ class Secrets(unittest.TestCase):
             "api_key = Zx9kQ2mP7vL4",
             "Authorization: Bearer Zx9kQ2mP7vL4",
             "using bearer Zx9kQ2mP7vL4 now",
-            "postgres://admin:hunter2@db/x failed",
+            "postgres://" + "admin:hunter2@db/x failed",
             "cannot reach https://anna:hunter2secret@nas.example.com/ now",
             "https://site.example/cb?code=Zx9kQ2mP7vL4",
-            "token eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.c2lnbmF0dXJl expired",
-            "key tskey-auth-k123456CNTRL-abcdefgh rejected",
+            f"token {SIGNED} expired",
+            f"key {TAILSCALE} rejected",
             "mail to me@home.example bounced",
             "peer 192.168.1.20 refused",
             "session 4f1c9a7be02d4c55aa10 not found",
-            "cloning with ghp_abcdefghijklmnop1234",
+            f"cloning with {GITHUB}",
             "Cookie: sid=Zx9kQ2mP7vL4; a=b",
-            "Basic QWxhZGRpbjpvcGVuIHNlc2FtZQ==",
+            f"Basic {BASIC}",
             "\x1b[31mERROR\x1b[0m secret hunter2",
             "--password hunter2",
             "token=Zx9kQ2mP7vL4",
